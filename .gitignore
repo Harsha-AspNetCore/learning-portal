@@ -1,0 +1,12 @@
+# Build output
+bin/
+obj/
+.vs/
+artifacts/
+node_modules/
+dist/
+
+# Local settings and secrets: Compose's .env, the function app's local settings, Vite's local files
+.env
+local.settings.json
+*.local

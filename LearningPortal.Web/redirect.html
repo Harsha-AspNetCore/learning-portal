@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Signing in...</title>
+  </head>
+  <body>
+    <!-- MSAL 5's redirect bridge, from Section 20: it hands the sign-in response back to the page that started the sign-in. -->
+    <script type="module">
+      import { broadcastResponseToMainFrame } from '@azure/msal-browser/redirect-bridge'
+
+      broadcastResponseToMainFrame().catch((error) => {
+        console.error('The sign-in response could not be handed back.', error)
+      })
+    </script>
+  </body>
+</html>

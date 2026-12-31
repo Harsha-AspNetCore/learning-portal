@@ -1,0 +1,21 @@
+using 'main.bicep'
+
+param environmentName = 'dev'
+
+// The SQL server's Entra admin group. Put your own group's object id here, from az ad group create.
+param sqlAdminGroupName = 'Learning Portal SQL Admins'
+param sqlAdminGroupId = '1692c8a5-6d8a-4366-aa62-76adf313aec9'
+
+// Read from the machine that deploys, when this file is compiled. Set them in your terminal, for dev only:
+//   $env:DEVELOPER_PRINCIPAL_ID = az ad signed-in-user show --query id --output tsv
+//   $env:DEVELOPER_IP = Invoke-RestMethod https://api.ipify.org
+param developerPrincipalId = readEnvironmentVariable('DEVELOPER_PRINCIPAL_ID', '')
+param developerIp = readEnvironmentVariable('DEVELOPER_IP', '')
+
+// Dev scales to zero when nobody uses it.
+param apiMinReplicas = 0
+
+// Your test SMTP provider's host and user name, and the school's sender address. None of them is a secret.
+param mailHost = 'smtp.gmail.com'
+param mailUserName = 'jacob.turner.bankportal@gmail.com'
+param mailFrom = 'Learning Portal <jacob.turner.bankportal@gmail.com>'

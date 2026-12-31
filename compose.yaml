@@ -1,0 +1,56 @@
+# Local services for the Learning Portal: SQL Server, the Service Bus emulator, which keeps its own data in the same SQL Server,
+# Azurite for the function app's own storage, Redis for the catalog cache, and Mailpit, which catches every email.
+# Copy .env.example to .env first, accept the license terms, and choose a strong local password.
+name: learningportal
+
+services:
+  sql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: ${ACCEPT_EULA}
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD}
+    ports:
+      - "1433:1433"
+    volumes:
+      - sql-data:/var/opt/mssql
+
+  servicebus:
+    image: mcr.microsoft.com/azure-messaging/servicebus-emulator:latest
+    environment:
+      SQL_SERVER: sql
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD}
+      ACCEPT_EULA: ${ACCEPT_EULA}
+    ports:
+      - "5672:5672"
+      - "5300:5300"
+    volumes:
+      - ./servicebus/Config.json:/ServiceBus_Emulator/ConfigFiles/Config.json
+    depends_on:
+      - sql
+
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite
+    # --skipApiVersionCheck lets the newest Azure SDK versions talk to Azurite.
+    command: azurite --location /data --blobHost 0.0.0.0 --queueHost 0.0.0.0 --tableHost 0.0.0.0 --skipApiVersionCheck
+    ports:
+      - "10000:10000"
+      - "10001:10001"
+      - "10002:10002"
+    volumes:
+      - azurite-data:/data
+
+  redis:
+    image: redis:7.4
+    ports:
+      - "6379:6379"
+
+  mailpit:
+    image: axllent/mailpit:latest
+    # SMTP on port 1025 for the function app, and the web page on port 8025 for us.
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+volumes:
+  sql-data:
+  azurite-data:

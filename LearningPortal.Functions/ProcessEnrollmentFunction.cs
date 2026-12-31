@@ -1,0 +1,56 @@
+using System.Diagnostics;
+using System.Text.Json;
+using Azure.Messaging.ServiceBus;
+using Microsoft.Azure.Functions.Worker;
+using Microsoft.EntityFrameworkCore;
+
+// Confirms or waitlists each enrollment that the API sends to the enrollments queue.
+public class ProcessEnrollmentFunction(LearningDbContext db, IEmailNotifier notifier, ILogger<ProcessEnrollmentFunction> logger)
+{
+    [Function("ProcessEnrollment")]
+    public async Task RunAsync(
+        [ServiceBusTrigger("enrollments", Connection = "ServiceBus")] ServiceBusReceivedMessage message,
+        CancellationToken cancellationToken)
+    {
+        var request = message.Body.ToObjectFromJson<EnrollmentRequested>(JsonSerializerOptions.Web)!;
+
+        using var scope = logger.BeginScope(new Dictionary<string, object>
+        {
+            ["EnrollmentId"] = request.EnrollmentId
+        });
+        Activity.Current?.SetTag("enrollment.id", request.EnrollmentId);
+
+        var enrollment = await db.Enrollments
+            .Include(enrollment => enrollment.Student)
+            .Include(enrollment => enrollment.Course)
+            .FirstOrDefaultAsync(enrollment => enrollment.Id == request.EnrollmentId, cancellationToken);
+
+        if (enrollment is null)
+        {
+            throw new EnrollmentNotFoundException(request.EnrollmentId);
+        }
+
+        // A Pending enrollment gets its seat, or a place on the waitlist. A repeated message skips this part.
+        if (enrollment.Status == EnrollmentStatus.Pending)
+        {
+            var confirmedSeats = await db.Enrollments.CountAsync(
+                other => other.CourseId == enrollment.CourseId && other.Status == EnrollmentStatus.Confirmed,
+                cancellationToken);
+
+            enrollment.Status = SeatRules.Decide(enrollment.Course.Seats, confirmedSeats);
+            await db.SaveChangesAsync(cancellationToken);
+
+            logger.LogInformation("Enrollment {Status} in course {CourseId}", enrollment.Status, enrollment.CourseId);
+        }
+
+        // The confirmation email, once: we send first, and record after.
+        if (enrollment.Status == EnrollmentStatus.Confirmed && enrollment.ConfirmationSentAt is null)
+        {
+            var email = EnrollmentEmails.Confirmed(enrollment.Student, enrollment.Course);
+            await notifier.SendAsync(email, cancellationToken);
+
+            enrollment.ConfirmationSentAt = DateTime.UtcNow;
+            await db.SaveChangesAsync(cancellationToken);
+        }
+    }
+}
