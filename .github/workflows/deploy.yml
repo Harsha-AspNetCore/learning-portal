@@ -1,0 +1,142 @@
+name: Deploy Learning Portal
+
+# Deploys one environment, in an order that matters:
+# the infrastructure, the database, the API's image, a smoke check, the functions, the blob events, and the web app.
+on:
+  workflow_call:
+    inputs:
+      environment:
+        required: true
+        type: string
+
+defaults:
+  run:
+    shell: pwsh
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    concurrency: deploy-${{ inputs.environment }}
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      VERSION: 1.0.${{ github.run_number }}
+      ENVIRONMENT_NAME: ${{ inputs.environment }}
+      RESOURCE_GROUP: rg-learning-${{ inputs.environment }}
+      PARAMS_FILE: infra/main.${{ inputs.environment }}.bicepparam
+    steps:
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - uses: actions/checkout@v7
+
+      # Keeps the running image. In a brand-new environment it's empty, and the quickstart image runs until our image arrives.
+      - name: Deploy the infrastructure
+        run: |
+          $image = az containerapp show --name "ca-learning-api-$env:ENVIRONMENT_NAME" --resource-group $env:RESOURCE_GROUP --query "properties.template.containers[0].image" --output tsv
+          if ($image -notlike '*.azurecr.io/*') {
+            $image = ''
+          }
+          $outputs = az deployment group create --resource-group $env:RESOURCE_GROUP --name "learning-$env:VERSION" --parameters $env:PARAMS_FILE --parameters apiImage=$image --query properties.outputs | ConvertFrom-Json
+          "API_APP=$($outputs.apiAppName.value)" >> $env:GITHUB_ENV
+          "API_FQDN=$($outputs.apiFqdn.value)" >> $env:GITHUB_ENV
+          "FUNCTION_APP=$($outputs.functionAppName.value)" >> $env:GITHUB_ENV
+          "REGISTRY=$($outputs.registryName.value)" >> $env:GITHUB_ENV
+          "SWA_NAME=$($outputs.staticWebAppName.value)" >> $env:GITHUB_ENV
+          "STORAGE_ACCOUNT=$($outputs.storageAccountName.value)" >> $env:GITHUB_ENV
+
+      # GitHub's sign-in is valid only for a few minutes, and a first deployment takes longer, so we sign in again.
+      - name: Sign in again
+        uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: migrations
+          path: migrations
+
+      # Our identity is in Learning Portal SQL Admins, so SQL lets it change the schema, with no password.
+      # GitHub's hosted runners reach the database through the AllowAzureServices rule.
+      - name: Migrate the database
+        run: |
+          $sqlServer = az sql server list --resource-group $env:RESOURCE_GROUP --query "[0].fullyQualifiedDomainName" --output tsv
+          chmod +x migrations/efbundle
+          ./migrations/efbundle --connection "Server=tcp:$sqlServer,1433;Database=sqldb-learning;Authentication=Active Directory Default;Encrypt=True;"
+          curl -sSL -o sqlcmd.tar.bz2 https://github.com/microsoft/go-sqlcmd/releases/download/v1.10.0/sqlcmd-linux-amd64.tar.bz2
+          tar -xjf sqlcmd.tar.bz2 sqlcmd
+          $identityName = "id-learning-$env:ENVIRONMENT_NAME"
+          $clientId = az identity show --name $identityName --resource-group $env:RESOURCE_GROUP --query clientId --output tsv
+          ./sqlcmd -S $sqlServer -d sqldb-learning --authentication-method ActiveDirectoryDefault -i scripts/learning-db-users.sql -v IdentityName=$identityName -v IdentityClientId=$clientId
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: image
+
+      # A new image means a new revision, which gets the traffic only when it's ready.
+      # The target port moves from the quickstart image's 80 to our API's 8080 the first time; later, it's already 8080.
+      - name: Ship the API image
+        run: |
+          docker load -i image.tar
+          $loginServer = az acr show --name $env:REGISTRY --query loginServer --output tsv
+          docker tag "learning-api:$env:VERSION" "$loginServer/learning-api:$env:VERSION"
+          az acr login --name $env:REGISTRY
+          docker push "$loginServer/learning-api:$env:VERSION"
+          az containerapp ingress update --name $env:API_APP --resource-group $env:RESOURCE_GROUP --target-port 8080 --output none
+          az containerapp update --name $env:API_APP --resource-group $env:RESOURCE_GROUP --image "$loginServer/learning-api:$env:VERSION" --output none
+
+      - name: Smoke check the API
+        run: ./scripts/smoke-check.ps1 -BaseUrl "https://$env:API_FQDN" -ExpectedVersion $env:VERSION
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: functions
+          path: functions
+
+      # The action recognizes Flex Consumption, and puts the package into the app-package container.
+      - name: Deploy the functions
+        uses: Azure/functions-action@v1
+        with:
+          app-name: ${{ env.FUNCTION_APP }}
+          package: functions
+
+      # Only now does the blobs_extension key exist, so the event subscription comes after the functions.
+      - name: Connect the blob events
+        run: az deployment group create --resource-group $env:RESOURCE_GROUP --name "learning-events-$env:VERSION" --template-file infra/events.bicep --parameters environmentName=$env:ENVIRONMENT_NAME storageAccountName=$env:STORAGE_ACCOUNT functionAppName=$env:FUNCTION_APP --output none
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Build the web app
+        working-directory: LearningPortal.Web
+        run: |
+          $env:VITE_API_BASE_URL = "https://$env:API_FQDN"
+          npm ci
+          npm run build
+
+      - name: Get the deployment token
+        id: swa
+        run: |
+          $token = az staticwebapp secrets list --name $env:SWA_NAME --query properties.apiKey --output tsv
+          Write-Output "::add-mask::$token"
+          "token=$token" >> $env:GITHUB_OUTPUT
+
+      - name: Deploy the web app
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ steps.swa.outputs.token }}
+          action: upload
+          app_location: LearningPortal.Web/dist
+          skip_app_build: true
+
+      - name: Write the summary
+        run: |
+          "Deployed $env:VERSION to $env:ENVIRONMENT_NAME" >> $env:GITHUB_STEP_SUMMARY

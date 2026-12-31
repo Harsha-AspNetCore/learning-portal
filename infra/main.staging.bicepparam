@@ -1,0 +1,15 @@
+using 'main.bicep'
+
+param environmentName = 'staging'
+
+// The SQL server's Entra admin group. Put your own group's object id here, from az ad group create.
+param sqlAdminGroupName = 'Learning Portal SQL Admins'
+param sqlAdminGroupId = '1692c8a5-6d8a-4366-aa62-76adf313aec9'
+
+// Staging scales to zero when nobody uses it.
+param apiMinReplicas = 0
+
+// Your test SMTP provider's host and user name, and the school's sender address. None of them is a secret.
+param mailHost = 'smtp.gmail.com'
+param mailUserName = 'jacob.turner.bankportal@gmail.com'
+param mailFrom = 'Learning Portal <jacob.turner.bankportal@gmail.com>'
