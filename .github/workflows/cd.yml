@@ -1,0 +1,42 @@
+name: Learning Portal CD
+
+# Every push to main: build once, then dev, then staging, and then, after an approval, prod.
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+
+  deploy-dev:
+    needs: build
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: dev
+    permissions:
+      id-token: write
+      contents: read
+
+  deploy-staging:
+    needs: deploy-dev
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: staging
+    permissions:
+      id-token: write
+      contents: read
+
+  deploy-prod:
+    needs: deploy-staging
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: prod
+    permissions:
+      id-token: write
+      contents: read

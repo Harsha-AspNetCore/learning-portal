@@ -1,0 +1,74 @@
+name: Learning Portal CI
+
+# Every pull request to main: the build and tests, the Bicep checks, and a what-if against dev.
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: pwsh
+
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+
+  bicep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Lint the templates
+        run: |
+          foreach ($file in Get-ChildItem -Path infra -Filter *.bicep -Recurse) {
+            az bicep lint --file $file.FullName
+            if ($LASTEXITCODE -ne 0) {
+              exit 1
+            }
+          }
+
+      - name: Check the parameter files
+        run: |
+          foreach ($file in Get-ChildItem -Path infra -Filter *.bicepparam) {
+            az bicep build-params --file $file.FullName --stdout | Out-Null
+            if ($LASTEXITCODE -ne 0) {
+              exit 1
+            }
+          }
+
+  what-if:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      # The image that dev runs now, as in Section 24: otherwise every what-if would show the quickstart image.
+      # The quickstart image itself, or no container app yet, means an empty apiImage.
+      - name: Run what-if
+        env:
+          AZURE_CORE_NO_COLOR: true
+        run: |
+          $image = az containerapp show --name ca-learning-api-dev --resource-group rg-learning-dev --query "properties.template.containers[0].image" --output tsv
+          if ($image -notlike '*.azurecr.io/*') {
+            $image = ''
+          }
+          $result = az deployment group what-if --resource-group rg-learning-dev --parameters infra/main.dev.bicepparam --parameters apiImage=$image | Out-String
+          Set-Content -Path what-if.md -Value "## What-if for dev`n`n``````text`n$result`n``````"
+
+      - name: Post the result
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh pr comment ${{ github.event.pull_request.number }} --body-file what-if.md
