@@ -13,3 +13,6 @@ param apiMinReplicas = 0
 param mailHost = 'smtp.gmail.com'
 param mailUserName = 'jacob.turner.bankportal@gmail.com'
 param mailFrom = 'Learning Portal <jacob.turner.bankportal@gmail.com>'
+
+// The admins' address is personal data, and the repository is public. No default: if it's missing, the deployment fails.
+param alertEmail = readEnvironmentVariable('ALERT_EMAIL')

@@ -47,7 +47,13 @@ public class ProcessEnrollmentFunction(LearningDbContext db, IEmailNotifier noti
         if (enrollment.Status == EnrollmentStatus.Confirmed && enrollment.ConfirmationSentAt is null)
         {
             var email = EnrollmentEmails.Confirmed(enrollment.Student, enrollment.Course);
-            await notifier.SendAsync(email, cancellationToken);
+
+            // Our own span: MailKit's spans would carry no enrollment id, and the distro doesn't listen to them.
+            using (var activity = EnrollmentTelemetry.Source.StartActivity("Send confirmation email", ActivityKind.Client))
+            {
+                activity?.SetTag("enrollment.id", enrollment.Id);
+                await notifier.SendAsync(email, cancellationToken);
+            }
 
             enrollment.ConfirmationSentAt = DateTime.UtcNow;
             await db.SaveChangesAsync(cancellationToken);

@@ -130,7 +130,8 @@ public static class EnrollmentEndpoints
         {
             Type = nameof(EnrollmentRequested),
             Body = JsonSerializer.Serialize(new EnrollmentRequested(enrollment.Id)),
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = DateTime.UtcNow,
+            TraceParent = Activity.Current?.Id
         };
         db.OutboxMessages.Add(outboxMessage);
 

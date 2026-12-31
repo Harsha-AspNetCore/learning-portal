@@ -19,6 +19,7 @@ jobs:
     uses: ./.github/workflows/deploy.yml
     with:
       environment: dev
+    secrets: inherit
     permissions:
       id-token: write
       contents: read
@@ -28,6 +29,7 @@ jobs:
     uses: ./.github/workflows/deploy.yml
     with:
       environment: staging
+    secrets: inherit
     permissions:
       id-token: write
       contents: read
@@ -37,6 +39,7 @@ jobs:
     uses: ./.github/workflows/deploy.yml
     with:
       environment: prod
+    secrets: inherit
     permissions:
       id-token: write
       contents: read

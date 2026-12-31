@@ -37,6 +37,8 @@ jobs:
 
       # Keeps the running image. In a brand-new environment it's empty, and the quickstart image runs until our image arrives.
       - name: Deploy the infrastructure
+        env:
+          ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
         run: |
           $image = az containerapp show --name "ca-learning-api-$env:ENVIRONMENT_NAME" --resource-group $env:RESOURCE_GROUP --query "properties.template.containers[0].image" --output tsv
           if ($image -notlike '*.azurecr.io/*') {

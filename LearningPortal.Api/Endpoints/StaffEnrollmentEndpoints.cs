@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 
@@ -43,7 +44,8 @@ public static class StaffEnrollmentEndpoints
         {
             Type = nameof(EnrollmentRequested),
             Body = JsonSerializer.Serialize(new EnrollmentRequested(enrollment.Id)),
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = DateTime.UtcNow,
+            TraceParent = Activity.Current?.Id
         });
         await db.SaveChangesAsync(cancellationToken);
 

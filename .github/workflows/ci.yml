@@ -31,7 +31,10 @@ jobs:
             }
           }
 
+      # The parameter files read the admins' address from ALERT_EMAIL, a repository secret.
       - name: Check the parameter files
+        env:
+          ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
         run: |
           foreach ($file in Get-ChildItem -Path infra -Filter *.bicepparam) {
             az bicep build-params --file $file.FullName --stdout | Out-Null
@@ -60,12 +63,15 @@ jobs:
       - name: Run what-if
         env:
           AZURE_CORE_NO_COLOR: true
+          ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
         run: |
           $image = az containerapp show --name ca-learning-api-dev --resource-group rg-learning-dev --query "properties.template.containers[0].image" --output tsv
           if ($image -notlike '*.azurecr.io/*') {
             $image = ''
           }
           $result = az deployment group what-if --resource-group rg-learning-dev --parameters infra/main.dev.bicepparam --parameters apiImage=$image | Out-String
+          # The comment is public, and GitHub hides a secret only in the logs.
+          $result = $result.Replace($env:ALERT_EMAIL, '***')
           Set-Content -Path what-if.md -Value "## What-if for dev`n`n``````text`n$result`n``````"
 
       - name: Post the result
