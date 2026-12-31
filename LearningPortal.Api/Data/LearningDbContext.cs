@@ -19,6 +19,8 @@ public class LearningDbContext(DbContextOptions<LearningDbContext> options) : Db
 
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
 
+    public DbSet<LessonProgress> LessonProgress => Set<LessonProgress>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Instructor>(instructor =>
@@ -84,6 +86,11 @@ public class LearningDbContext(DbContextOptions<LearningDbContext> options) : Db
             file.Property(f => f.ContentType).HasMaxLength(100);
             file.HasIndex(f => f.BlobName).IsUnique();
             file.HasIndex(f => f.CourseId);
+        });
+
+        modelBuilder.Entity<LessonProgress>(progress =>
+        {
+            progress.HasIndex(p => new { p.EnrollmentId, p.LessonId }).IsUnique();
         });
 
         modelBuilder.Entity<OutboxMessage>(message =>

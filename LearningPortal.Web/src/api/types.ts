@@ -70,3 +70,9 @@ export interface UploadLink {
   blobName: string
   expiresOn: string
 }
+
+export interface Progress {
+  enrolled: boolean
+  completedLessonIds: number[]
+  completedAt: string | null
+}

@@ -19,6 +19,9 @@ public class Enrollment
 
     // When the student completed the course's last lesson. Null until then.
     public DateTime? CompletedAt { get; set; }
+
+    // When the certificate email was sent. Null until then.
+    public DateTime? CertificateSentAt { get; set; }
 }
 
 public enum EnrollmentStatus
