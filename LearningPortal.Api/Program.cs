@@ -20,7 +20,8 @@ if (!string.IsNullOrEmpty(builder.Configuration["APPLICATIONINSIGHTS_CONNECTION_
     });
 
     builder.Services.AddOpenTelemetry()
-        .ConfigureResource(resource => resource.AddService("learning-api", serviceVersion: AppVersion.Current));
+        .ConfigureResource(resource => resource.AddService("learning-api", serviceVersion: AppVersion.Current))
+        .WithTracing(tracing => tracing.AddSource(EnrollmentTelemetry.Source.Name));
 
     builder.Logging.AddOpenTelemetry(options =>
     {

@@ -23,7 +23,8 @@ if (!string.IsNullOrEmpty(builder.Configuration["APPLICATIONINSIGHTS_CONNECTION_
         {
             options.Exporters = ExportTarget.AzureMonitor;
         })
-        .ConfigureResource(resource => resource.AddEnvironmentVariableDetector());
+        .ConfigureResource(resource => resource.AddEnvironmentVariableDetector())
+        .WithTracing(tracing => tracing.AddSource(EnrollmentTelemetry.Source.Name));
 
     builder.Logging.AddOpenTelemetry(options =>
     {

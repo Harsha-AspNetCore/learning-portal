@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Azure.Messaging.ServiceBus;
 using Microsoft.EntityFrameworkCore;
 
@@ -28,6 +29,10 @@ public sealed class OutboxPublisher(
 
                 foreach (var row in rows)
                 {
+                    // Continues the trace of the request that wrote the row, even though that request finished long ago.
+                    ActivityContext.TryParse(row.TraceParent, null, out var parent);
+                    using var activity = EnrollmentTelemetry.Source.StartActivity("Publish enrollment message", ActivityKind.Producer, parent);
+
                     var message = new ServiceBusMessage(row.Body)
                     {
                         MessageId = row.Id.ToString(),

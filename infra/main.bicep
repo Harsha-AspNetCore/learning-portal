@@ -45,6 +45,12 @@ param mailFrom string
 
 param mailUserName string
 
+@description('Who gets the alert emails. Personal data, so it comes from the ALERT_EMAIL environment variable.')
+param alertEmail string
+
+@description('How often the availability test runs in production, in seconds.')
+param availabilityFrequency int = 300
+
 var tags = {
   app: appName
   environment: environmentName
@@ -224,6 +230,22 @@ module functionApp 'modules/function-app.bicep' = {
     mailPort: mailPort
     mailFrom: mailFrom
     mailUserName: mailUserName
+  }
+}
+
+module alerts 'modules/alerts.bicep' = {
+  name: 'alerts'
+  params: {
+    environmentName: environmentName
+    location: location
+    tags: tags
+    alertEmail: alertEmail
+    containerAppId: resourceId('Microsoft.App/containerApps', apiAppName)
+    serviceBusId: resourceId('Microsoft.ServiceBus/namespaces', serviceBusName)
+    workspaceId: monitoring.outputs.workspaceId
+    appInsightsId: monitoring.outputs.appInsightsId
+    apiFqdn: containerApp.outputs.fqdn
+    availabilityFrequency: availabilityFrequency
   }
 }
 
