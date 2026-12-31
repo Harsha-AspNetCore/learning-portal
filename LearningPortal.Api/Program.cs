@@ -202,6 +202,7 @@ CourseFileEndpoints.Map(app);
 EnrollmentEndpoints.Map(app);
 StaffCourseEndpoints.Map(app);
 StaffEnrollmentEndpoints.Map(app);
+ProgressEndpoints.Map(app);
 StatusEndpoints.Map(app);
 
 app.MapHealthChecks("/health").AllowAnonymous();

@@ -1,14 +1,18 @@
-import { useEffect, useState } from 'react'
+import { useMsal } from '@azure/msal-react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { ApiError, errorText, getJson, postJson } from '../api/apiClient.ts'
-import type { CourseDetails, Enrollment } from '../api/types.ts'
+import type { CourseDetails, Enrollment, Progress } from '../api/types.ts'
 import FilesPanel from '../components/FilesPanel.tsx'
 import { countText } from '../format.ts'
 import { readTestUser } from '../testUser.ts'
 
 // One course: its lessons, the Enroll button and its files.
+// A student with a confirmed enrollment marks each lesson as complete.
 export default function CoursePage() {
   const { id } = useParams()
+  const { accounts } = useMsal()
+  const signedIn = accounts.length > 0
   const [course, setCourse] = useState<CourseDetails | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null)
@@ -16,12 +20,48 @@ export default function CoursePage() {
   const [busy, setBusy] = useState(false)
   // One Idempotency-Key for the enrollment that the student intends to make; a new one only after an enrollment succeeds.
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID())
+  const [progress, setProgress] = useState<Progress | null>(null)
+  const [progressError, setProgressError] = useState<string | null>(null)
 
   useEffect(() => {
     getJson<CourseDetails>(`/api/courses/${id}`)
       .then(setCourse)
       .catch((error) => setLoadError(errorText("Couldn't load the course.", error)))
   }, [id])
+
+  const loadProgress = useCallback(async () => {
+    if (!signedIn) {
+      return
+    }
+    try {
+      setProgress(await getJson<Progress>(`/api/my/courses/${id}/progress`))
+    } catch (error) {
+      setProgressError(errorText("Couldn't load your progress.", error))
+    }
+  }, [id, signedIn])
+
+  useEffect(() => {
+    loadProgress()
+  }, [loadProgress])
+
+  // After an enrollment, the page checks every three seconds until the seat is confirmed.
+  const waitingForSeat = enrollment !== null && progress !== null && !progress.enrolled
+  useEffect(() => {
+    if (!waitingForSeat) {
+      return
+    }
+    const timer = setInterval(loadProgress, 3000)
+    return () => clearInterval(timer)
+  }, [waitingForSeat, loadProgress])
+
+  async function completeLesson(lessonId: number) {
+    setProgressError(null)
+    try {
+      setProgress(await postJson<Progress>(`/api/my/courses/${id}/lessons/${lessonId}/complete`))
+    } catch (error) {
+      setProgressError(errorText("Couldn't mark the lesson as complete.", error))
+    }
+  }
 
   async function enroll() {
     setBusy(true)
@@ -76,6 +116,7 @@ export default function CoursePage() {
                 <th>#</th>
                 <th>Lesson</th>
                 <th>Minutes</th>
+                {progress?.enrolled && <th></th>}
               </tr>
             </thead>
             <tbody>
@@ -84,10 +125,23 @@ export default function CoursePage() {
                   <td>{lesson.number}</td>
                   <td>{lesson.title}</td>
                   <td>{lesson.minutes}</td>
+                  {progress?.enrolled && (
+                    <td className="actions">
+                      {progress.completedLessonIds.includes(lesson.id) ? (
+                        <span className="status status-confirmed">Complete</span>
+                      ) : (
+                        <button type="button" onClick={() => completeLesson(lesson.id)}>
+                          Mark complete
+                        </button>
+                      )}
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
           </table>
+          {progressError !== null && <p role="alert">{progressError}</p>}
+          {progress?.completedAt && <p role="status">Course completed. Your certificate is on its way to your inbox.</p>}
         </div>
 
         <div className="side-stack">

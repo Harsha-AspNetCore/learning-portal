@@ -10,7 +10,12 @@ public sealed class OutboxPublisher(
     IConfiguration configuration,
     ILogger<OutboxPublisher> logger) : BackgroundService
 {
-    private readonly ServiceBusSender sender = client.CreateSender(configuration["Enrollments:QueueName"]);
+    // One sender for each message type, each for its own queue.
+    private readonly Dictionary<string, ServiceBusSender> senders = new()
+    {
+        [nameof(EnrollmentRequested)] = client.CreateSender(configuration["Enrollments:QueueName"]),
+        [nameof(CertificateRequested)] = client.CreateSender(configuration["Certificates:QueueName"])
+    };
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -29,6 +34,13 @@ public sealed class OutboxPublisher(
 
                 foreach (var row in rows)
                 {
+                    // A type without a queue stays unsent, so that nothing is silently lost.
+                    if (!senders.TryGetValue(row.Type, out var sender))
+                    {
+                        logger.LogError("Outbox row {RowId} has the type {Type}, which has no queue", row.Id, row.Type);
+                        continue;
+                    }
+
                     // Continues the trace of the request that wrote the row, even though that request finished long ago.
                     ActivityContext.TryParse(row.TraceParent, null, out var parent);
                     using var activity = EnrollmentTelemetry.Source.StartActivity("Publish enrollment message", ActivityKind.Producer, parent);

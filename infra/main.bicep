@@ -93,6 +93,7 @@ module storage 'modules/storage.bicep' = {
     containerNames: [
       'course-files'
       'app-package'
+      'certificates'
     ]
     // Dev's account is also used by the React app on our machines.
     allowedOrigins: environmentName == 'dev' ? [
@@ -128,6 +129,7 @@ module messaging 'modules/messaging.bicep' = {
     tags: tags
     queueNames: [
       'enrollments'
+      'certificate-requests'
     ]
     principalId: identity.outputs.principalId
     developerPrincipalId: developerPrincipalId

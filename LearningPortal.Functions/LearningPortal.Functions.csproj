@@ -11,6 +11,7 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Azure.Identity" Version="1.21.0" />
+    <PackageReference Include="Azure.Storage.Blobs" Version="12.30.1" />
     <PackageReference Include="MailKit" Version="5.0.0" />
     <PackageReference Include="Microsoft.Azure.Functions.Worker" Version="2.52.0" />
     <PackageReference Include="Microsoft.Azure.Functions.Worker.Extensions.Http.AspNetCore" Version="2.1.1" />
@@ -21,6 +22,7 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.15" />
     <PackageReference Include="Microsoft.Extensions.Azure" Version="1.14.1" />
     <PackageReference Include="Microsoft.OpenTelemetry" Version="1.2.0" />
+    <PackageReference Include="QuestPDF" Version="2026.9.2" />
   </ItemGroup>
 
   <!-- The function app shares the API's data model, its messages and its file rules: these files are compiled from the API project. -->
@@ -28,6 +30,7 @@
     <Compile Include="..\LearningPortal.Api\Entities\*.cs" Link="Shared\Entities\%(Filename)%(Extension)" />
     <Compile Include="..\LearningPortal.Api\Data\*.cs" Link="Shared\Data\%(Filename)%(Extension)" />
     <Compile Include="..\LearningPortal.Api\Messaging\EnrollmentRequested.cs" Link="Shared\Messaging\EnrollmentRequested.cs" />
+    <Compile Include="..\LearningPortal.Api\Messaging\CertificateRequested.cs" Link="Shared\Messaging\CertificateRequested.cs" />
     <Compile Include="..\LearningPortal.Api\Files\CourseFileRules.cs" Link="Shared\Files\CourseFileRules.cs" />
   </ItemGroup>
 

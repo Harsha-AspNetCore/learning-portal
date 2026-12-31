@@ -39,6 +39,9 @@ var credential = new DefaultAzureCredential(DefaultAzureCredential.DefaultEnviro
 builder.Services.AddAzureClients(clients =>
 {
     clients.UseCredential(credential);
+
+    // The certificates' storage: the same account as the CourseStorage connection, signed in with our credential.
+    clients.AddBlobServiceClient(new Uri(builder.Configuration["CourseStorage:blobServiceUri"]!));
 });
 
 builder.Services.AddDbContext<LearningDbContext>(options =>

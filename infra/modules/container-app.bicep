@@ -113,6 +113,10 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
               value: 'enrollments'
             }
             {
+              name: 'Certificates__QueueName'
+              value: 'certificate-requests'
+            }
+            {
               name: 'ConnectionStrings__Redis'
               value: '${redisHostName}:10000,ssl=True,abortConnect=False'
             }
