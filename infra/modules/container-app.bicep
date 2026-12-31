@@ -117,8 +117,9 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
               value: 'certificate-requests'
             }
             {
+              // Empty when the cache is off: the API then keeps only HybridCache's memory layer.
               name: 'ConnectionStrings__Redis'
-              value: '${redisHostName}:10000,ssl=True,abortConnect=False'
+              value: empty(redisHostName) ? '' : '${redisHostName}:10000,ssl=True,abortConnect=False'
             }
             {
               name: 'Redis__UseEntraId'

@@ -22,3 +22,6 @@ param mailFrom = 'Learning Portal <jacob.turner.bankportal@gmail.com>'
 
 // The admins' address is personal data, and the repository is public. No default: if it's missing, the deployment fails.
 param alertEmail = readEnvironmentVariable('ALERT_EMAIL')
+
+// About 25 US dollars a month, in your billing currency. The eighty percent email and the forecast email go to the Owners and to the action group.
+param monthlyBudget = 2500

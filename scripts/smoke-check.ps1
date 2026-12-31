@@ -39,8 +39,17 @@ else {
     Write-Host 'FAIL health: /health did not say Healthy'
 }
 
-$status = Invoke-WithRetry -Path '/api/status'
-$version = if ($null -ne $status) { ($status.Content | ConvertFrom-Json).version } else { $null }
+# Right after a release, the previous revision can still answer for some seconds, so an old version is asked again.
+$version = $null
+for ($attempt = 1; $attempt -le 10; $attempt++) {
+    $status = Invoke-WithRetry -Path '/api/status'
+    $version = if ($null -ne $status) { ($status.Content | ConvertFrom-Json).version } else { $null }
+    if ($version -eq $ExpectedVersion -or $attempt -eq 10) {
+        break
+    }
+    Start-Sleep -Seconds 6
+}
+
 if ($version -eq $ExpectedVersion) {
     Write-Host "PASS version $version"
     $passed++
