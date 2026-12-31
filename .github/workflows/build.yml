@@ -1,0 +1,123 @@
+name: Build Learning Portal
+
+# Builds and tests everything once. The CI and CD workflows both call this file.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: pwsh
+
+env:
+  # A called workflow uses its caller's run number, so every job of a run gets the same version.
+  VERSION: 1.0.${{ github.run_number }}
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore LearningPortal.Api.Tests
+
+      - name: Build
+        run: dotnet build LearningPortal.Api.Tests --no-restore -c Release -p:Version=$env:VERSION
+
+      - name: Test
+        run: dotnet test LearningPortal.Api.Tests --no-build -c Release --logger trx --results-directory test-results
+
+      - name: Keep the test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: test-results
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: LearningPortal.Web
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Install
+        run: npm ci
+
+      - name: Test
+        run: npm test
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # The build context is the repository root, because the Dockerfile copies the API project's folder.
+      - name: Build the image
+        run: docker build -t learning-api:$env:VERSION -f LearningPortal.Api/Dockerfile --build-arg VERSION=$env:VERSION .
+
+      - name: Save the image
+        run: docker save learning-api:$env:VERSION -o image.tar
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: image
+          path: image.tar
+          retention-days: 7
+
+  functions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Publish the functions
+        run: dotnet publish LearningPortal.Functions -c Release -o publish/functions -p:Version=$env:VERSION
+
+      # The output has a hidden .azurefunctions folder, which the host needs.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: functions
+          path: publish/functions
+          include-hidden-files: true
+          retention-days: 7
+
+  migrations:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore the tools
+        run: dotnet tool restore
+
+      - name: Restore the API project
+        run: dotnet restore LearningPortal.Api
+
+      # Self-contained for Linux: the runner that runs the bundle needs no .NET at all.
+      - name: Bundle the migrations
+        run: dotnet ef migrations bundle --project LearningPortal.Api --self-contained -r linux-x64 -o artifacts/efbundle --force
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: migrations
+          path: artifacts/efbundle
+          retention-days: 7

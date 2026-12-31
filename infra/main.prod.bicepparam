@@ -1,0 +1,15 @@
+using 'main.bicep'
+
+param environmentName = 'prod'
+
+// The SQL server's Entra admin group. Put your own group's object id here, from az ad group create.
+param sqlAdminGroupName = 'Learning Portal SQL Admins'
+param sqlAdminGroupId = '1692c8a5-6d8a-4366-aa62-76adf313aec9'
+
+// One replica, always running: no cold start for the catalog, and the outbox publisher keeps sending.
+param apiMinReplicas = 1
+
+// Your test SMTP provider's host and user name, and the school's sender address. None of them is a secret.
+param mailHost = 'smtp.gmail.com'
+param mailUserName = 'jacob.turner.bankportal@gmail.com'
+param mailFrom = 'Learning Portal <jacob.turner.bankportal@gmail.com>'
