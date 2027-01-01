@@ -51,6 +51,15 @@ param alertEmail string
 @description('How often the availability test runs in production, in seconds.')
 param availabilityFrequency int = 300
 
+@description('The monthly budget of this environment, in your billing currency.')
+param monthlyBudget int
+
+@description('The budget starts on the first day of this month.')
+param budgetStartDate string = utcNow('yyyy-MM-01')
+
+@description('False for the quiet months: the API reads the catalog from SQL, and no cache is billed.')
+param cacheEnabled bool = true
+
 var tags = {
   app: appName
   environment: environmentName
@@ -136,7 +145,7 @@ module messaging 'modules/messaging.bicep' = {
   }
 }
 
-module cache 'modules/cache.bicep' = {
+module cache 'modules/cache.bicep' = if (cacheEnabled) {
   name: 'cache'
   params: {
     name: cacheName
@@ -206,7 +215,7 @@ module containerApp 'modules/container-app.bicep' = {
     sqlConnection: sqlConnection
     blobEndpoint: storage.outputs.blobEndpoint
     serviceBusNamespace: messaging.outputs.fullyQualifiedNamespace
-    redisHostName: cache.outputs.hostName
+    redisHostName: cacheEnabled ? cache!.outputs.hostName : ''
     allowedOrigin: 'https://${staticWebApp.outputs.defaultHostname}'
     appInsightsConnectionString: monitoring.outputs.connectionString
   }
@@ -248,6 +257,48 @@ module alerts 'modules/alerts.bicep' = {
     appInsightsId: monitoring.outputs.appInsightsId
     apiFqdn: containerApp.outputs.fqdn
     availabilityFrequency: availabilityFrequency
+  }
+}
+
+// A budget deployed into a resource group watches only that group.
+// It emails the group's Owners and the environment's action group: a role alone isn't accepted.
+resource budget 'Microsoft.Consumption/budgets@2024-08-01' = {
+  name: 'budget-${appName}-${environmentName}'
+  properties: {
+    category: 'Cost'
+    amount: monthlyBudget
+    timeGrain: 'Monthly'
+    timePeriod: {
+      startDate: budgetStartDate
+    }
+    notifications: {
+      actual80: {
+        enabled: true
+        operator: 'GreaterThan'
+        threshold: 80
+        thresholdType: 'Actual'
+        contactEmails: []
+        contactRoles: [
+          'Owner'
+        ]
+        contactGroups: [
+          alerts.outputs.actionGroupId
+        ]
+      }
+      forecast100: {
+        enabled: true
+        operator: 'GreaterThan'
+        threshold: 100
+        thresholdType: 'Forecasted'
+        contactEmails: []
+        contactRoles: [
+          'Owner'
+        ]
+        contactGroups: [
+          alerts.outputs.actionGroupId
+        ]
+      }
+    }
   }
 }
 
