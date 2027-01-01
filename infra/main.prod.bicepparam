@@ -20,6 +20,10 @@ param alertEmail = readEnvironmentVariable('ALERT_EMAIL')
 // About 100 US dollars a month, in your billing currency. The eighty percent email and the forecast email go to the Owners and to the action group.
 param monthlyBudget = 10000
 
-// The quiet months, July and August: no cache, and the availability test every fifteen minutes.
-param cacheEnabled = false
-param availabilityFrequency = 900
+// The first day of the month in which this environment's budget is first deployed: change it to your own month.
+// Azure can't change the start date of an existing budget, so keep this date in the later releases.
+param budgetStartDate = '2027-01-01'
+
+// The term has started: the cache is back, and the availability test runs every five minutes.
+param cacheEnabled = true
+param availabilityFrequency = 300
