@@ -83,6 +83,7 @@ var apiAppName = 'ca-${appName}-api-${environmentName}'
 var functionPlanName = 'asp-${appName}-func-${environmentName}'
 var functionAppName = 'func-${appName}-${environmentName}-${suffix}'
 var staticSiteName = 'swa-${appName}-${environmentName}'
+var cosmosName = 'cosmos-${appName}-${environmentName}-${suffix}'
 
 // One name, in one place: the function app's service name, and the alert query that looks for it.
 var functionsServiceName = 'learning-functions'
@@ -169,6 +170,17 @@ module vault 'modules/vault.bicep' = {
   }
 }
 
+module reviews 'modules/reviews.bicep' = {
+  name: 'reviews'
+  params: {
+    name: cosmosName
+    location: location
+    tags: tags
+    principalId: identity.outputs.principalId
+    developerPrincipalId: developerPrincipalId
+  }
+}
+
 // The passwordless connection string, for both apps: the identity signs in to SQL with Entra ID.
 var sqlConnection = 'Server=tcp:${sql.outputs.fullyQualifiedDomainName},1433;Database=${sql.outputs.databaseName};Authentication=Active Directory Default;User Id=${identity.outputs.clientId};Encrypt=True;'
 
@@ -221,6 +233,7 @@ module containerApp 'modules/container-app.bicep' = {
     redisHostName: cacheEnabled ? cache!.outputs.hostName : ''
     allowedOrigin: 'https://${staticWebApp.outputs.defaultHostname}'
     appInsightsConnectionString: monitoring.outputs.connectionString
+    reviewsEndpoint: reviews.outputs.documentEndpoint
   }
 }
 
@@ -245,6 +258,7 @@ module functionApp 'modules/function-app.bicep' = {
     mailFrom: mailFrom
     mailUserName: mailUserName
     serviceName: functionsServiceName
+    reviewsEndpoint: reviews.outputs.documentEndpoint
   }
 }
 

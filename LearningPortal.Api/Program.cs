@@ -1,6 +1,8 @@
+using System.Text.Json;
 using Azure.Identity;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Azure.Cosmos;
 using Microsoft.Azure.StackExchangeRedis;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Azure;
@@ -98,6 +100,24 @@ if (!string.IsNullOrEmpty(redisConnection))
 
 builder.Services.AddHybridCache();
 builder.Services.AddScoped<CatalogCache>();
+
+// The reviews, in Cosmos DB, as in Section 11: the emulator with its well-known key in Development,
+// and the account's endpoint with our credential in Azure.
+builder.Services.AddSingleton(services =>
+{
+    var options = new CosmosClientOptions
+    {
+        UseSystemTextJsonSerializerWithOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web)
+    };
+
+    if (builder.Environment.IsDevelopment())
+    {
+        options.ConnectionMode = ConnectionMode.Gateway;
+        return new CosmosClient(builder.Configuration["Reviews:EmulatorConnectionString"], options);
+    }
+
+    return new CosmosClient(builder.Configuration["Reviews:Endpoint"], credential, options);
+});
 
 builder.Services.AddSingleton<EnrollmentMessages>();
 builder.Services.AddScoped<StudentDirectory>();
@@ -203,6 +223,7 @@ EnrollmentEndpoints.Map(app);
 StaffCourseEndpoints.Map(app);
 StaffEnrollmentEndpoints.Map(app);
 ProgressEndpoints.Map(app);
+ReviewEndpoints.Map(app);
 StatusEndpoints.Map(app);
 
 app.MapHealthChecks("/health").AllowAnonymous();

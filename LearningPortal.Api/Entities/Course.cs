@@ -19,6 +19,11 @@ public class Course
     // The price in cents; 0 means the course is free. Nothing is charged while Payments:Enabled is false.
     public int PriceCents { get; set; }
 
+    // Kept up to date by the function app, from the reviews' change feed. Null until the first review.
+    public double? AverageRating { get; set; }
+
+    public int ReviewCount { get; set; }
+
     public List<Lesson> Lessons { get; set; } = [];
 }
 

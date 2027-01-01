@@ -6,6 +6,8 @@ export interface CourseSummary {
   summary: string
   instructorName: string | null
   lessonCount: number
+  averageRating: number | null
+  reviewCount: number
 }
 
 export interface Lesson {
@@ -23,6 +25,8 @@ export interface CourseDetails {
   seats: number
   freeSeats: number
   lessons: Lesson[]
+  averageRating: number | null
+  reviewCount: number
 }
 
 export interface CourseFile {
@@ -75,4 +79,12 @@ export interface Progress {
   enrolled: boolean
   completedLessonIds: number[]
   completedAt: string | null
+}
+
+export interface Review {
+  id: string
+  courseId: number
+  rating: number
+  comment: string | null
+  createdAt: string
 }

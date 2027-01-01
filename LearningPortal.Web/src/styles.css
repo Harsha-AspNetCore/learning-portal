@@ -540,6 +540,49 @@ td.actions {
   background: var(--ok-soft);
 }
 
+/* Ratings and reviews */
+.badge.rating {
+  color: var(--warn);
+  background: var(--warn-soft);
+}
+.stars {
+  display: flex;
+  gap: 6px;
+}
+.star {
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  font-size: 20px;
+  color: var(--line-strong);
+}
+.star.chosen {
+  color: #e0a100;
+  border-color: #f2c94c;
+  background: var(--warn-soft);
+}
+.review-list {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.review-list li {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+}
+.review-list p {
+  margin: 6px 0;
+  font-size: 14px;
+}
+.stars-text {
+  color: #e0a100;
+  letter-spacing: 0.1em;
+}
+
 :focus-visible {
   outline: 3px solid rgba(91, 76, 240, 0.55);
   outline-offset: 3px;

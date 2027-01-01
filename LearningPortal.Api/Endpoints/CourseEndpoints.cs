@@ -47,7 +47,9 @@ public static class CourseEndpoints
             course.Instructor?.Name,
             course.Seats,
             Math.Max(course.Seats - confirmedSeats, 0),
-            lessons);
+            lessons,
+            course.AverageRating,
+            course.ReviewCount);
 
         return Results.Ok(response);
     }
@@ -60,6 +62,8 @@ public record CourseDetails(
     string? InstructorName,
     int Seats,
     int FreeSeats,
-    List<LessonResponse> Lessons);
+    List<LessonResponse> Lessons,
+    double? AverageRating,
+    int ReviewCount);
 
 public record LessonResponse(int Id, int Number, string Title, int Minutes);

@@ -76,7 +76,8 @@ public static class SampleData
                 course.InstructorId,
                 Status = course.InstructorId is null ? CourseStatus.Draft : CourseStatus.Published,
                 Seats = 200,
-                PriceCents = PricesInCents.GetValueOrDefault(course.Id)
+                PriceCents = PricesInCents.GetValueOrDefault(course.Id),
+                ReviewCount = 0
             })
             .ToArray();
 
