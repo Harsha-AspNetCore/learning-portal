@@ -1,4 +1,6 @@
+using System.Text.Json;
 using Azure.Identity;
+using Microsoft.Azure.Cosmos;
 using Microsoft.Azure.Functions.Worker.Builder;
 using Microsoft.Azure.Functions.Worker.OpenTelemetry;
 using Microsoft.Extensions.Azure;
@@ -48,6 +50,25 @@ builder.Services.AddDbContext<LearningDbContext>(options =>
     options.UseAzureSql(
         builder.Configuration.GetConnectionString("LearningDb"),
         sql => sql.EnableRetryOnFailure()));
+
+// The reviews' account, the same way as in the API: on our machines, ReviewsCosmos is the emulator's connection string,
+// which the trigger uses too; in Azure, ReviewsCosmos__accountEndpoint and our credential.
+builder.Services.AddSingleton(services =>
+{
+    var options = new CosmosClientOptions
+    {
+        UseSystemTextJsonSerializerWithOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web)
+    };
+
+    var emulatorConnection = builder.Configuration["ReviewsCosmos"];
+    if (!string.IsNullOrEmpty(emulatorConnection))
+    {
+        options.ConnectionMode = ConnectionMode.Gateway;
+        return new CosmosClient(emulatorConnection, options);
+    }
+
+    return new CosmosClient(builder.Configuration["ReviewsCosmos:accountEndpoint"], credential, options);
+});
 
 // Email, as in Section 16: the Mail settings, and SmtpEmailNotifier behind our own IEmailNotifier.
 builder.Services.AddOptions<MailOptions>().BindConfiguration("Mail");

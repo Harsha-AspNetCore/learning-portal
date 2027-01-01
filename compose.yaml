@@ -1,5 +1,6 @@
 # Local services for the Learning Portal: SQL Server, the Service Bus emulator, which keeps its own data in the same SQL Server,
-# Azurite for the function app's own storage, Redis for the catalog cache, and Mailpit, which catches every email.
+# Azurite for the function app's own storage, Redis for the catalog cache, Mailpit, which catches every email,
+# and the Cosmos DB emulator, from Section 11, for the course reviews.
 # Copy .env.example to .env first, accept the license terms, and choose a strong local password.
 name: learningportal
 
@@ -50,6 +51,14 @@ services:
     ports:
       - "1025:1025"
       - "8025:8025"
+
+  cosmos:
+    image: mcr.microsoft.com/cosmosdb/linux/azure-cosmos-emulator:vnext-latest
+    # The Cosmos DB endpoint on port 8081, over HTTPS as in Section 11, and Data Explorer on port 1234.
+    command: --protocol https
+    ports:
+      - "8081:8081"
+      - "1234:1234"
 
 volumes:
   sql-data:

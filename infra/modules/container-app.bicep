@@ -24,6 +24,7 @@ param serviceBusNamespace string
 param redisHostName string
 param allowedOrigin string
 param appInsightsConnectionString string
+param reviewsEndpoint string
 
 resource workspace 'Microsoft.OperationalInsights/workspaces@2023-09-01' existing = {
   name: workspaceName
@@ -136,6 +137,10 @@ resource app 'Microsoft.App/containerApps@2024-03-01' = {
             {
               name: 'APPLICATIONINSIGHTS_CONNECTION_STRING'
               value: appInsightsConnectionString
+            }
+            {
+              name: 'Reviews__Endpoint'
+              value: reviewsEndpoint
             }
           ]
         }

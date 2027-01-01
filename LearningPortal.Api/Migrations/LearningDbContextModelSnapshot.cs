@@ -32,10 +32,16 @@ namespace LearningPortal.Api.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<double?>("AverageRating")
+                        .HasColumnType("float");
+
                     b.Property<int?>("InstructorId")
                         .HasColumnType("int");
 
                     b.Property<int>("PriceCents")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ReviewCount")
                         .HasColumnType("int");
 
                     b.Property<int>("Seats")
@@ -68,6 +74,7 @@ namespace LearningPortal.Api.Migrations
                             Id = 1,
                             InstructorId = 1,
                             PriceCents = 0,
+                            ReviewCount = 0,
                             Seats = 200,
                             Status = "Published",
                             Summary = "Types, methods, classes and collections, from your first program to clean, testable code.",
@@ -78,6 +85,7 @@ namespace LearningPortal.Api.Migrations
                             Id = 2,
                             InstructorId = 1,
                             PriceCents = 0,
+                            ReviewCount = 0,
                             Seats = 200,
                             Status = "Published",
                             Summary = "Build, validate and document REST APIs with minimal APIs and Swagger.",
@@ -88,6 +96,7 @@ namespace LearningPortal.Api.Migrations
                             Id = 3,
                             InstructorId = 1,
                             PriceCents = 4900,
+                            ReviewCount = 0,
                             Seats = 200,
                             Status = "Published",
                             Summary = "Components, state and data fetching in a typed React app built with Vite.",
@@ -98,6 +107,7 @@ namespace LearningPortal.Api.Migrations
                             Id = 4,
                             InstructorId = 1,
                             PriceCents = 3900,
+                            ReviewCount = 0,
                             Seats = 200,
                             Status = "Published",
                             Summary = "Queries, joins and indexes that every application developer needs.",
@@ -107,6 +117,7 @@ namespace LearningPortal.Api.Migrations
                         {
                             Id = 5,
                             PriceCents = 0,
+                            ReviewCount = 0,
                             Seats = 200,
                             Status = "Draft",
                             Summary = "What the cloud is, and how its main services fit together.",
@@ -117,6 +128,7 @@ namespace LearningPortal.Api.Migrations
                             Id = 6,
                             InstructorId = 1,
                             PriceCents = 7900,
+                            ReviewCount = 0,
                             Seats = 200,
                             Status = "Published",
                             Summary = "Structure a .NET solution so that its business rules stay independent of frameworks.",

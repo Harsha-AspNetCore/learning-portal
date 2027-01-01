@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { errorText, getJson } from '../api/apiClient.ts'
 import type { CourseSummary } from '../api/types.ts'
-import { countText } from '../format.ts'
+import { countText, ratingText } from '../format.ts'
 
 // The public catalog: every published course. Anyone can open it, without signing in.
 export default function CatalogPage() {
@@ -29,6 +29,7 @@ export default function CatalogPage() {
             <article key={course.id} className="course-card">
               <div className="card-tags">
                 <span className="badge">{countText(course.lessonCount, 'lesson')}</span>
+                <span className="badge rating">{ratingText(course.averageRating, course.reviewCount)}</span>
               </div>
               <h2>{course.title}</h2>
               <p className="muted">{course.summary}</p>

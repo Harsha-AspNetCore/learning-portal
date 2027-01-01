@@ -22,3 +22,11 @@ export function formatSize(bytes: number): string {
 export function countText(count: number, noun: string): string {
   return `${count} ${noun}${count === 1 ? '' : 's'}`
 }
+
+// "4.0, from 2 reviews", or "No reviews yet".
+export function ratingText(averageRating: number | null, reviewCount: number): string {
+  if (averageRating === null || reviewCount === 0) {
+    return 'No reviews yet'
+  }
+  return `${averageRating.toFixed(1)}, from ${countText(reviewCount, 'review')}`
+}

@@ -25,6 +25,9 @@ param mailUserName string
 @description('The service name in the telemetry, which the alert query looks for.')
 param serviceName string
 
+@description('The reviews account, for the identity-based connection of the Cosmos DB trigger.')
+param reviewsEndpoint string
+
 resource plan 'Microsoft.Web/serverfarms@2024-04-01' = {
   name: planName
   location: location
@@ -158,6 +161,18 @@ resource site 'Microsoft.Web/sites@2024-04-01' = {
         {
           name: 'Mail__Password'
           value: '@Microsoft.KeyVault(VaultName=${vaultName};SecretName=Mail--Password)'
+        }
+        {
+          name: 'ReviewsCosmos__accountEndpoint'
+          value: reviewsEndpoint
+        }
+        {
+          name: 'ReviewsCosmos__credential'
+          value: 'managedidentity'
+        }
+        {
+          name: 'ReviewsCosmos__clientId'
+          value: identityClientId
         }
       ]
     }

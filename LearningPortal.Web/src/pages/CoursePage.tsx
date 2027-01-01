@@ -4,7 +4,8 @@ import { Link, useParams } from 'react-router'
 import { ApiError, errorText, getJson, postJson } from '../api/apiClient.ts'
 import type { CourseDetails, Enrollment, Progress } from '../api/types.ts'
 import FilesPanel from '../components/FilesPanel.tsx'
-import { countText } from '../format.ts'
+import ReviewsPanel from '../components/ReviewsPanel.tsx'
+import { countText, ratingText } from '../format.ts'
 import { readTestUser } from '../testUser.ts'
 
 // One course: its lessons, the Enroll button and its files.
@@ -22,12 +23,27 @@ export default function CoursePage() {
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID())
   const [progress, setProgress] = useState<Progress | null>(null)
   const [progressError, setProgressError] = useState<string | null>(null)
+  // After a rating, the page loads the course again every two seconds, ten times, for the new average.
+  const [refreshesLeft, setRefreshesLeft] = useState(0)
 
   useEffect(() => {
     getJson<CourseDetails>(`/api/courses/${id}`)
       .then(setCourse)
       .catch((error) => setLoadError(errorText("Couldn't load the course.", error)))
   }, [id])
+
+  useEffect(() => {
+    if (refreshesLeft === 0) {
+      return
+    }
+    const timer = setTimeout(() => {
+      getJson<CourseDetails>(`/api/courses/${id}`)
+        .then(setCourse)
+        .catch(() => undefined)
+        .finally(() => setRefreshesLeft((left) => left - 1))
+    }, 2000)
+    return () => clearTimeout(timer)
+  }, [id, refreshesLeft])
 
   const loadProgress = useCallback(async () => {
     if (!signedIn) {
@@ -168,6 +184,10 @@ export default function CoursePage() {
                 <dt>Price</dt>
                 <dd>Free this term</dd>
               </div>
+              <div>
+                <dt>Rating</dt>
+                <dd>{ratingText(course.averageRating, course.reviewCount)}</dd>
+              </div>
             </dl>
             <button type="button" className="primary" onClick={enroll}>
               {busy ? 'Enrolling...' : 'Enroll'}
@@ -181,6 +201,8 @@ export default function CoursePage() {
           </div>
 
           <FilesPanel courseId={course.id} canUpload={false} />
+
+          <ReviewsPanel courseId={course.id} signedIn={signedIn} onRated={() => setRefreshesLeft(10)} />
         </div>
       </section>
     </>
