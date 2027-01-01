@@ -84,6 +84,9 @@ var functionPlanName = 'asp-${appName}-func-${environmentName}'
 var functionAppName = 'func-${appName}-${environmentName}-${suffix}'
 var staticSiteName = 'swa-${appName}-${environmentName}'
 
+// One name, in one place: the function app's service name, and the alert query that looks for it.
+var functionsServiceName = 'learning-functions'
+
 module identity 'modules/identity.bicep' = {
   name: 'identity'
   params: {
@@ -241,6 +244,7 @@ module functionApp 'modules/function-app.bicep' = {
     mailPort: mailPort
     mailFrom: mailFrom
     mailUserName: mailUserName
+    serviceName: functionsServiceName
   }
 }
 
@@ -257,6 +261,7 @@ module alerts 'modules/alerts.bicep' = {
     appInsightsId: monitoring.outputs.appInsightsId
     apiFqdn: containerApp.outputs.fqdn
     availabilityFrequency: availabilityFrequency
+    functionsServiceName: functionsServiceName
   }
 }
 
