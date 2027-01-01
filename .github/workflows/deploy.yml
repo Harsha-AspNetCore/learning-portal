@@ -77,6 +77,10 @@ jobs:
           az sql server firewall-rule create --resource-group $env:RESOURCE_GROUP --server $sqlServer.Split('.')[0] --name GitHubRunner --start-ip-address $ip --end-ip-address $ip --output none
           chmod +x migrations/efbundle
           ./migrations/efbundle --connection "Server=tcp:$sqlServer,1433;Database=sqldb-learning;Authentication=Active Directory Default;Encrypt=True;"
+          # A step reports only its last command's result, so a failed migration stops the release here.
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
           curl -sSL -o sqlcmd.tar.bz2 https://github.com/microsoft/go-sqlcmd/releases/download/v1.10.0/sqlcmd-linux-amd64.tar.bz2
           tar -xjf sqlcmd.tar.bz2 sqlcmd
           $identityName = "id-learning-$env:ENVIRONMENT_NAME"

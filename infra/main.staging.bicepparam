@@ -19,3 +19,7 @@ param alertEmail = readEnvironmentVariable('ALERT_EMAIL')
 
 // About 25 US dollars a month, in your billing currency. The eighty percent email and the forecast email go to the Owners and to the action group.
 param monthlyBudget = 2500
+
+// The first day of the month in which this environment's budget is first deployed: change it to your own month.
+// Azure can't change the start date of an existing budget, so keep this date in the later releases.
+param budgetStartDate = '2027-01-01'
