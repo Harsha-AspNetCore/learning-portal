@@ -18,6 +18,9 @@ param apiFqdn string
 @description('How often the availability test runs, in seconds.')
 param availabilityFrequency int = 300
 
+@description('The service name of the function app, the same value that it gets as OTEL_SERVICE_NAME.')
+param functionsServiceName string
+
 var isProd = environmentName == 'prod'
 
 // Dev is where we break things on purpose, so it gets no alert rules.
@@ -101,9 +104,9 @@ resource functionsFailures 'Microsoft.Insights/scheduledQueryRules@2023-12-01' =
     criteria: {
       allOf: [
         {
-          query: '''
+          query: $'''
 AppRequests
-| where AppRoleName == 'learning-functions'
+| where AppRoleName == '${functionsServiceName}'
 | where Success == false
 '''
           timeAggregation: 'Count'

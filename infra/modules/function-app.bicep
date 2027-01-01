@@ -22,6 +22,9 @@ param mailPort int
 param mailFrom string
 param mailUserName string
 
+@description('The service name in the telemetry, which the alert query looks for.')
+param serviceName string
+
 resource plan 'Microsoft.Web/serverfarms@2024-04-01' = {
   name: planName
   location: location
@@ -122,7 +125,7 @@ resource site 'Microsoft.Web/sites@2024-04-01' = {
         }
         {
           name: 'OTEL_SERVICE_NAME'
-          value: 'learning-portal-functions'
+          value: serviceName
         }
         {
           name: 'AZURE_TOKEN_CREDENTIALS'

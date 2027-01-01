@@ -44,7 +44,6 @@ resource courseFileUploaded 'Microsoft.EventGrid/systemTopics/eventSubscriptions
       ]
       // Only the course files: our own deployment package, in app-package, must not send events.
       subjectBeginsWith: '/blobServices/default/containers/course-files/'
-      subjectEndsWith: '.mp4'
     }
   }
 }

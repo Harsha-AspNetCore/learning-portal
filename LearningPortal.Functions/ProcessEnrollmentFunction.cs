@@ -43,20 +43,38 @@ public class ProcessEnrollmentFunction(LearningDbContext db, IEmailNotifier noti
             logger.LogInformation("Enrollment {Status} in course {CourseId}", enrollment.Status, enrollment.CourseId);
         }
 
-        // The confirmation email, once: we send first, and record after.
-        if (enrollment.Status == EnrollmentStatus.Confirmed && enrollment.ConfirmationSentAt is null)
+        // The confirmation email, once. One UPDATE claims it, so the database decides which invocation sends it.
+        if (enrollment.Status == EnrollmentStatus.Confirmed)
         {
-            var email = EnrollmentEmails.Confirmed(enrollment.Student, enrollment.Course);
+            var claimed = await db.Enrollments
+                .Where(other => other.Id == enrollment.Id && other.ConfirmationSentAt == null)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(other => other.ConfirmationSentAt, DateTime.UtcNow), cancellationToken);
 
-            // Our own span: MailKit's spans would carry no enrollment id, and the distro doesn't listen to them.
-            using (var activity = EnrollmentTelemetry.Source.StartActivity("Send confirmation email", ActivityKind.Client))
+            if (claimed == 0)
             {
-                activity?.SetTag("enrollment.id", enrollment.Id);
-                await notifier.SendAsync(email, cancellationToken);
+                logger.LogInformation("The confirmation email for enrollment {EnrollmentId} was already claimed", enrollment.Id);
+                return;
             }
 
-            enrollment.ConfirmationSentAt = DateTime.UtcNow;
-            await db.SaveChangesAsync(cancellationToken);
+            try
+            {
+                var email = EnrollmentEmails.Confirmed(enrollment.Student, enrollment.Course);
+
+                // Our own span: MailKit's spans would carry no enrollment id, and the distro doesn't listen to them.
+                using (var activity = EnrollmentTelemetry.Source.StartActivity("Send confirmation email", ActivityKind.Client))
+                {
+                    activity?.SetTag("enrollment.id", enrollment.Id);
+                    await notifier.SendAsync(email, cancellationToken);
+                }
+            }
+            catch
+            {
+                // Undo the claim, so that Service Bus delivers the message again, and the email is tried again.
+                await db.Enrollments
+                    .Where(other => other.Id == enrollment.Id)
+                    .ExecuteUpdateAsync(setters => setters.SetProperty(other => other.ConfirmationSentAt, (DateTime?)null), CancellationToken.None);
+                throw;
+            }
         }
     }
 }

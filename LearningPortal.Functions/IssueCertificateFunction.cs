@@ -73,12 +73,31 @@ public sealed class IssueCertificateFunction(
 
         var link = blob.GenerateUserDelegationSasUri(sasBuilder, key.Value);
 
-        // We send first, and record after.
-        var email = CertificateEmails.Ready(enrollment.Student, enrollment.Course, link, expiresOn);
-        await notifier.SendAsync(email, cancellationToken);
+        // The same claim as ProcessEnrollment's: one UPDATE decides which invocation sends the email.
+        var claimed = await db.Enrollments
+            .Where(other => other.Id == enrollment.Id && other.CertificateSentAt == null)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(other => other.CertificateSentAt, DateTime.UtcNow), cancellationToken);
 
-        enrollment.CertificateSentAt = DateTime.UtcNow;
-        await db.SaveChangesAsync(cancellationToken);
+        if (claimed == 0)
+        {
+            logger.LogInformation("The certificate email for enrollment {EnrollmentId} was already claimed", enrollment.Id);
+            await messageActions.CompleteMessageAsync(message, cancellationToken);
+            return;
+        }
+
+        try
+        {
+            var email = CertificateEmails.Ready(enrollment.Student, enrollment.Course, link, expiresOn);
+            await notifier.SendAsync(email, cancellationToken);
+        }
+        catch
+        {
+            // Undo the claim, so that Service Bus delivers the message again, and the email is tried again.
+            await db.Enrollments
+                .Where(other => other.Id == enrollment.Id)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(other => other.CertificateSentAt, (DateTime?)null), CancellationToken.None);
+            throw;
+        }
 
         await messageActions.CompleteMessageAsync(message, cancellationToken);
     }
