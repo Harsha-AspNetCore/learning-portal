@@ -122,7 +122,7 @@ resource site 'Microsoft.Web/sites@2024-04-01' = {
         }
         {
           name: 'OTEL_SERVICE_NAME'
-          value: 'learning-functions'
+          value: 'learning-portal-functions'
         }
         {
           name: 'AZURE_TOKEN_CREDENTIALS'
